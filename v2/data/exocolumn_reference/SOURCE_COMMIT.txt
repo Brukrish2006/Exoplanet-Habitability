@@ -1,0 +1,2 @@
+2a6b4f7ae77a3a6c672f484a100ed6e206c8374e Fri Sep 25 11:15:28 2026 -0400
+https://github.com/BlueMarbleSpace/ExoColumn (MIT License). Files copied unchanged from reference/planet_mass and reference/habitablezone.

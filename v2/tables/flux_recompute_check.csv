@@ -1,0 +1,9 @@
+,0
+n,273.0
+median_ratio,1.0025987789538147
+frac_outside_10pct,0.07326007326007326
+"route la/R,Teff/P,M*",848.0
+"route la/R,Teff/pl_orbsmax",432.0
+route archive/None/None,294.0
+route la/st_lum/pl_orbsmax,101.0
+"route la/st_lum/P,M*",52.0

@@ -1,0 +1,11 @@
+prior,set,n_relevant,n_states,sumP,share_meas,share_atm,share_model,n_settled,n_measurement-limited,n_atmosphere-limited,n_model-limited,n_mixed,atmosphere_limited
+composition,oneD,51,20,24.3716,0.9432,0.0160,0.0409,18,33,0,0,0,
+composition,runaway3,51,20,24.8961,0.9365,0.0173,0.0461,18,33,0,0,0,
+composition_rh,oneD,51,60,26.2365,0.9063,0.0579,0.0358,16,34,0,0,1,
+composition_rh,runaway3,51,60,26.7532,0.9056,0.0550,0.0395,15,35,0,0,1,
+n2,oneD,51,4,25.4105,0.9388,0.0107,0.0505,16,34,0,0,1,
+n2,runaway3,51,4,26.0002,0.9342,0.0120,0.0539,16,34,0,0,1,
+co2,oneD,51,5,24.4635,0.9426,0.0137,0.0437,18,33,0,0,0,
+co2,runaway3,51,5,24.9873,0.9347,0.0157,0.0496,18,33,0,0,0,
+rh,oneD,51,3,27.6730,0.9190,0.0458,0.0352,14,36,0,0,1,
+rh,runaway3,51,3,28.2859,0.9216,0.0438,0.0346,13,37,0,0,1,

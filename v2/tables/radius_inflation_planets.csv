@@ -1,0 +1,4 @@
+pl_name,teff_med,S_med,sigma_lnS,pl_rade,band_lo,band_hi,band_width_lnS,resolves_band,Pbeyond_K13-RG,Pbeyond_K14-RG,Pbeyond_HM26-RG,separates_K13-RG_K14-RG,separates_K13-RG_HM26-RG,separates_HM26-RG_K14-RG
+LP 890-9 c,2849,0.906,0.02902,1.367,0.8619,0.9567,0.1043,True,0.9536,0.0366,0.226,True,False,False
+TOI-2094 b,3434,0.9777,0.1859,1.9,0.8722,0.9914,0.1281,False,0.7242,0.4726,0.5435,False,False,False
+Kepler-452 b,5757,1.098,0.2268,1.63,1.036,1.163,0.1163,False,0.6093,0.4108,0.4754,False,False,False

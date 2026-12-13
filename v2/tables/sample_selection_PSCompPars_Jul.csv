@@ -1,0 +1,8 @@
+step,remaining,removed
+All planets in the snapshot,6319,0
+Host Teff 2600-7200 K,5943,376
+"Insolation computable (L and a, or archive pl_insol)",5929,14
+Host log g >= 4.0 (or not reported),5510,419
+Host within 0.4 dex of main-sequence locus,5199,311
+"Rocky, wide: R <= 2.0 RE (or M <= 5.0 ME if no radius)",1660,3539
+"Rocky, main: R <= 1.6 RE (or M <= 5.0 ME if no radius)",1105,555

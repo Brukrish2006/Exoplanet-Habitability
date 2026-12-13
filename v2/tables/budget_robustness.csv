@@ -1,0 +1,11 @@
+test,subset,n,share_model_oneD,n_settled_oneD,n_measurement-limited_oneD,n_model-limited_oneD,model_limited_oneD,share_model_all,n_settled_all,n_measurement-limited_all,n_model-limited_all,model_limited_all
+main run,all relevant,51,0.0609,16,34,1,LP 890-9 c,0.2026,10,34,7,GJ 273 b; Kepler-1410 b; L 98-59 f; LP 890-9 c; TOI-1266 d; TOI-700 e; Teegarden's Star b
+main run,M dwarfs,38,0.0849,15,22,1,LP 890-9 c,0.2689,9,23,6,GJ 273 b; L 98-59 f; LP 890-9 c; TOI-1266 d; TOI-700 e; Teegarden's Star b
+main run,K dwarfs,8,0.0263,1,7,0,,0.1085,1,6,1,Kepler-1410 b
+main run,F-G stars,5,0.0191,0,5,0,,0.0141,0,5,0,
+main run,sigma_lnS < 0.1,17,0.2226,10,6,1,LP 890-9 c,0.4261,7,6,4,LP 890-9 c; TOI-1266 d; TOI-700 e; Teegarden's Star b
+main run,sigma_lnS >= 0.1,34,0.0158,6,28,0,,0.1271,3,28,3,GJ 273 b; Kepler-1410 b; L 98-59 f
+main run,measured or minimum mass,21,0.0396,11,10,0,,0.3341,8,9,4,GJ 273 b; L 98-59 f; TOI-1266 d; Teegarden's Star b
+main run,mass from radius,30,0.0679,5,24,1,LP 890-9 c,0.1482,2,25,3,Kepler-1410 b; LP 890-9 c; TOI-700 e
+mass fixed at median,all relevant,51,0.0620,16,34,1,LP 890-9 c,0.2031,10,34,7,GJ 273 b; Kepler-1410 b; L 98-59 f; LP 890-9 c; TOI-1266 d; TOI-700 e; Teegarden's Star b
+systematic floors,all relevant,51,0.0440,16,35,0,,0.1830,10,35,6,GJ 273 b; Kepler-1410 b; L 98-59 f; TOI-1266 d; TOI-700 e; Teegarden's Star b

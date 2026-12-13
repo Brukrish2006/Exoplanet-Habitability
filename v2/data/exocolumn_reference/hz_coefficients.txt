@@ -1,0 +1,14 @@
+# ExoColumn habitable-zone boundary coefficients
+#
+#   S_eff(T_eff) = S_eff_sun + a*T* + b*T*^2 + c*T*^3 + d*T*^4
+#   T* = T_eff - 5780 K
+#   valid range: T_eff = 2000 - 7200 K
+#   distance:  d = sqrt( (L/L_sun) / S_eff )  AU
+#
+# Fit to ExoColumn (ExoRT n68equiv radiation core); same functional
+# form as Kopparapu et al. (2013,2014) Table 3, for direct substitution.
+#
+# boundary                 S_eff_sun              a              b              c              d        rms
+  Runaway greenhouse        1.068407   9.154422e-05   1.630882e-08   1.796227e-12   1.249651e-16   1.10e-03
+  Moist greenhouse          1.063626   8.762784e-05   5.705554e-09  -3.235539e-12  -5.319339e-16   7.51e-04
+  Maximum greenhouse        0.385133   7.190609e-05   3.272289e-09  -3.253026e-12  -5.481057e-16   6.26e-04

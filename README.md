@@ -1,4 +1,8 @@
-# Sensitivities of Exoplanet Habitable Zone Catalogs to Climate Model Selection
+# Exoplanet habitable-zone catalogs and inner-edge uncertainty
+
+> **Revised analysis (December 2026): see [`v2/`](v2/).** The folder `v2/` holds the code, data, tables and figures for the rewritten paper *Which uncertainty decides habitable-zone membership? An inner-edge uncertainty budget for known rocky exoplanets*, with instructions to reproduce every number in [`v2/README.md`](v2/README.md). It replaces the analysis described below, which used a tuned gray climate model and contained coefficient errors. The files in the repository root are kept as a record of the earlier manuscript.
+
+## Earlier analysis (July 2026): Sensitivities of Exoplanet Habitable Zone Catalogs to Climate Model Selection
 
 This repository contains the data, models, and manuscript for the paper "Sensitivities of Exoplanet Habitable Zone Catalogs to Climate Model Selection" (Adhikary, 2026).
 

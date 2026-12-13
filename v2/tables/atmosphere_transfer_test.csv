@@ -1,0 +1,9 @@
+exponent_K13_K14,prior,sumP,share_meas,share_atm,share_model,n_settled,n_measurement-limited,n_atmosphere-limited,n_model-limited,n_mixed,atmosphere_limited
+1.0000,composition,24.3716,0.9432,0.0160,0.0409,18,33,0,0,0,
+1.0000,composition_rh,26.2365,0.9063,0.0579,0.0358,16,34,0,0,1,
+0.5000,composition,24.7335,0.9428,0.0093,0.0479,18,32,0,1,0,
+0.5000,composition_rh,26.0363,0.9174,0.0331,0.0494,16,34,0,0,1,
+2.0000,composition,23.6374,0.9159,0.0374,0.0467,18,33,0,0,0,
+2.0000,composition_rh,26.6365,0.8509,0.1248,0.0243,12,37,2,0,0,LP 890-9 c; TOI-1266 d
+3.0000,composition,22.9286,0.8752,0.0612,0.0637,16,35,0,0,0,
+3.0000,composition_rh,27.0516,0.7784,0.1981,0.0235,9,38,3,0,1,LP 890-9 c; TOI-1266 d; Teegarden's Star b

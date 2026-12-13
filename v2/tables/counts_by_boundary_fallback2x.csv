@@ -1,0 +1,17 @@
+sample,boundary,n_planets,expected_N_in_HZ,N_P_gt_0.5
+wide,K13-RG,1727,25.01,24
+wide,K13-MG,1727,24.86,24
+wide,K14-RG,1727,29.03,29
+wide,HM26-RG,1727,28.10,28
+wide,HM26-MG,1727,26.66,26
+wide,3D-fast,1727,27.21,27
+wide,3D-sync,425,34.24,34
+wide,WCL,1727,24.61,24
+main,K13-RG,1179,19.14,19
+main,K13-MG,1179,19.04,19
+main,K14-RG,1179,21.74,22
+main,HM26-RG,1179,21.17,22
+main,HM26-MG,1179,20.25,21
+main,3D-fast,1179,20.64,22
+main,3D-sync,318,27.29,27
+main,WCL,1179,18.43,19

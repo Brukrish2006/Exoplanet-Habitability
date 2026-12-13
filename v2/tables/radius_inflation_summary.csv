@@ -1,0 +1,4 @@
+pair,n_transiting,n_separating,separating,n_near,n_near_resolving,sigma_lnS_median_near,n_in_band,n_in_band_resolving,band_width_lnS_median_in_band,sigma_lnS_median_in_band
+K13-RG vs K14-RG,1639,1,LP 890-9 c,9,1,0.1765,3,1,0.1163,0.1859
+K13-RG vs HM26-RG,1639,0,,9,1,0.1765,3,1,0.1163,0.1859
+HM26-RG vs K14-RG,1639,0,,9,1,0.1765,3,1,0.1163,0.1859
