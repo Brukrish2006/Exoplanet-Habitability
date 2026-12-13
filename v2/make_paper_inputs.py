@@ -370,6 +370,27 @@ def tab_robustness():
 """)
 
 
+def tab_priority():
+    t = pd.read_csv(f"{T}/precision_forecast_planets.csv").head(10)
+    ab = {"settled": "S", "measurement-limited": "Me", "model-limited": "Mo"}
+    rows = []
+    for _, r in t.iterrows():
+        rows.append(f"{latex_name(r.pl_name)} & {r.teff_med:.0f} & {r.S_med:.2f} & {r.sigma_lnS:.2f} & "
+                    f"{r.Var_oneD:.3f} & {r.gain_oneD:.3f} & {ab[r.class_oneD]}$\\to${ab[r.class_oneD_half]} \\\\")
+    allp = pd.read_csv(f"{T}/precision_forecast_planets.csv")
+    share = t.gain_oneD.sum() / allp.gain_oneD.sum()
+    write("tab_priority.tex", r"""\begin{deluxetable}{lcccccc}
+\tabletypesize{\scriptsize}
+\tablecaption{The ten planets whose HZ status would gain most from halving their measurement errors.\label{tab:priority}}
+\tablehead{\colhead{Planet} & \colhead{$T_{\rm eff}$ (K)} & \colhead{$S$} & \colhead{$\sigma_{\ln S}$} & \colhead{Var} & \colhead{Removed} & \colhead{Class}}
+\startdata
+""" + "\n".join(rows) + r"""
+\enddata
+\tablecomments{Var: HZ-membership variance under the five 1-D edges (Equation~\ref{eq:split}). Removed: the part of it that disappears when the planet's scatter in $T_{\rm eff}$, $\ln S$ and $\ln M$ is halved (same random draws). Together these ten planets hold """ + f"{100 * share:.0f}" + r"""\% of the variance that halving every relevant planet's errors would remove. Class: 1-D class now and with halved errors (S settled, Me measurement-limited, Mo model-limited).}
+\end{deluxetable}
+""")
+
+
 def tab_eccentric():
     e = pd.read_csv(f"{T}/eccentric_time_in_hz.csv")
     one = [f"P_{k}" for k in B.ONE_D]
@@ -695,6 +716,30 @@ def revision_numbers(J, res, rel):
     J["hwo_detectability"] = pd.read_csv(f"{T}/hwo_detectability.csv").round(4).to_dict("records")
     J["atmosphere_transfer"] = pd.read_csv(f"{T}/atmosphere_transfer_test.csv").round(4).to_dict("records")
     J["budget_robustness"] = pd.read_csv(f"{T}/budget_robustness.csv").round(4).to_dict("records")
+    pf = pd.read_csv(f"{T}/precision_forecast.csv")
+    J["precision_forecast"] = pf.round(4).to_dict("records")
+    num = pf[pd.to_numeric(pf.scale, errors="coerce").notna()].copy()
+    num["scale"] = num.scale.astype(float)
+    num = num.sort_values("median_sigma_lnS", ascending=False)
+
+    def crossing(col, level=0.5):
+        """median sigma_lnS at which the model share passes `level`, interpolated in ln sigma"""
+        x, y = np.log(num.median_sigma_lnS.to_numpy()), num[col].to_numpy()
+        k = int(np.argmax(y > level))
+        return float(np.exp(x[k - 1] + (level - y[k - 1]) * (x[k] - x[k - 1]) / (y[k] - y[k - 1])))
+    J["forecast_crossing_sigma"] = {n: round(crossing(f"share_model_{n}"), 4) for n in ("oneD", "all", "all_rot")}
+    ch = pf.set_index("scale")
+    J["forecast_channels_removed_oneD"] = {k: round(float(ch.loc["1.0", "total_var_oneD"] - ch.loc[k, "total_var_oneD"]), 4)
+                                           for k in ("0.5", "Teff_half", "S_half", "M_half")}
+    J["budget_definitions"] = pd.read_csv(f"{T}/budget_definitions.csv").round(4).to_dict("records")
+    J["edge_sensitivity"] = pd.read_csv(f"{T}/edge_sensitivity.csv").round(5).to_dict("records")
+    pp = pd.read_csv(f"{T}/precision_forecast_planets.csv")
+    J["priority"] = {"top10": pp.pl_name.head(10).tolist(),
+                     "top10_share": round(float(pp.gain_oneD.head(10).sum() / pp.gain_oneD.sum()), 4),
+                     "settled_by_halving_top10": pp.head(10).query("class_oneD_half == 'settled' and class_all_half == 'settled'").pl_name.tolist(),
+                     "n_settled_by_halving_oneD": int(((pp.class_oneD != "settled") & (pp.class_oneD_half == "settled")).sum()),
+                     "floor_model_limited_oneD": pp.loc[pp.class_oneD_floor == "model-limited", "pl_name"].tolist(),
+                     "floor_model_limited_all": pp.loc[pp.class_all_floor == "model-limited", "pl_name"].tolist()}
     # pre-main sequence
     pm = pd.read_csv(f"{T}/pms_runaway_time.csv")
     ins = pm[pm.inside_all_oneD_now]
@@ -717,7 +762,7 @@ def main():
     fs = pd.read_csv(f"{T}/fallback_sensitivity.csv")
     tab_boundaries(); tab_selection(); tab_counts(); tab_planets(rel)
     tab_coefficients(); tab_fallback(fs); tab_crosscheck(); tab_weights(); tab_nonrocky(); tab_physical()
-    tab_atmosphere(); tab_atmbudget(); tab_hwo(); tab_hwo_tss(); tab_robustness(); tab_eccentric(); tab_pms()
+    tab_atmosphere(); tab_atmbudget(); tab_hwo(); tab_hwo_tss(); tab_robustness(); tab_priority(); tab_eccentric(); tab_pms()
     J = numbers(res, rel, fs)
     with open(f"{T}/numbers_for_text.json", "w") as f:
         json.dump(J, f, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))

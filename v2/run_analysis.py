@@ -357,6 +357,116 @@ def budget_robustness(rk, res, path):
     pd.DataFrame(rows).to_csv(path, index=False, float_format="%.4f")
 
 
+PRECISION_SCALES = (1.0, 0.75, 0.5, 0.35, 0.25, 0.15, 0.1)
+
+
+def precision_forecast(rk, res, path_summary, path_planets):
+    """How the budget changes as measurements improve. Every relevant planet's
+    scatter in Teff, ln S and ln M is shrunk about its median by a factor f
+    (same random draws), and the split is recomputed. The per-planet table
+    gives, for f = 1 and 0.5, the variance each planet would lose if its
+    errors were halved (the value of better stellar and orbital data)."""
+    rel = relevant(res)
+    rows, per = [], {}
+    # the last scenario improves every planet to the systematic floor of Tayar et al. (2022),
+    # sigma_lnS = 0.04, and leaves planets already better than that as they are
+    floor_scale = (SYSTEMATIC_FLOORS[1] / rel["sigma_lnS"]).clip(upper=1.0)
+    for f in PRECISION_SCALES + ("floor",):
+        out = []
+        for i in rel.index:
+            fi = float(floor_scale[i]) if f == "floor" else f
+            o = MC.run_planet(rk.loc[i], n=N_DRAWS, seed=1000 + i, precision_scale=fi)
+            o["pl_name"] = rk.loc[i, "pl_name"]
+            out.append(o)
+        r = MC.summarize(pd.DataFrame(out, index=rel.index), SETS)
+        per[f] = r
+        row = {"scale": f, "median_sigma_lnS": float(r["sigma_lnS"].median()), "n": len(r)}
+        for name in ("oneD", "all", "all_rot"):
+            row[f"share_model_{name}"] = float(r[f"Vmodel_{name}"].sum() / r[f"Var_{name}"].sum())
+            row[f"total_var_{name}"] = float(r[f"Var_{name}"].sum())
+            for c in ("settled", "measurement-limited", "model-limited"):
+                row[f"n_{c}_{name}"] = int((r[f"class_{name}"] == c).sum())
+        rows.append(row)
+    # which measurement matters: halve the scatter of one quantity at a time
+    for lab, fs in (("Teff_half", (0.5, 1.0, 1.0)), ("S_half", (1.0, 0.5, 1.0)), ("M_half", (1.0, 1.0, 0.5))):
+        out = []
+        for i in rel.index:
+            o = MC.run_planet(rk.loc[i], n=N_DRAWS, seed=1000 + i, precision_scale=fs)
+            o["pl_name"] = rk.loc[i, "pl_name"]
+            out.append(o)
+        r = MC.summarize(pd.DataFrame(out, index=rel.index), SETS)
+        per[lab] = r
+        row = {"scale": lab, "median_sigma_lnS": float(r["sigma_lnS"].median()), "n": len(r)}
+        for name in ("oneD", "all", "all_rot"):
+            row[f"share_model_{name}"] = float(r[f"Vmodel_{name}"].sum() / r[f"Var_{name}"].sum())
+            row[f"total_var_{name}"] = float(r[f"Var_{name}"].sum())
+            for c in ("settled", "measurement-limited", "model-limited"):
+                row[f"n_{c}_{name}"] = int((r[f"class_{name}"] == c).sum())
+        rows.append(row)
+    pd.DataFrame(rows).to_csv(path_summary, index=False, float_format="%.4f")
+    a, b = per[1.0], per[0.5]
+    t = pd.DataFrame({"pl_name": a["pl_name"], "teff_med": a["teff_med"], "S_med": a["S_med"],
+                      "sigma_lnS": a["sigma_lnS"], "sigma_lnS_half": b["sigma_lnS"]})
+    for name in ("oneD", "all"):
+        t[f"Var_{name}"] = a[f"Var_{name}"]
+        t[f"Var_{name}_half"] = b[f"Var_{name}"]
+        t[f"gain_{name}"] = a[f"Var_{name}"] - b[f"Var_{name}"]
+        t[f"class_{name}"] = a[f"class_{name}"]
+        t[f"class_{name}_half"] = b[f"class_{name}"]
+        t[f"class_{name}_floor"] = per["floor"][f"class_{name}"]
+        t[f"fmodel_{name}_floor"] = per["floor"][f"fmodel_{name}"]
+    t.sort_values("gain_oneD", ascending=False).to_csv(path_planets, index=False, float_format="%.5g")
+
+
+def edge_sensitivity(rk, res, path):
+    """Why the insolation, and not Teff or planet mass, limits the verdicts: how
+    far each 1-D edge moves (in ln S) for a 100 K change in host Teff and per
+    unit ln M, at each relevant planet's median Teff and mass, and the shift
+    implied by that planet's own 1-sigma scatter (from the main-run draws)."""
+    rel = relevant(res)
+    half = lambda x: 0.5 * (np.percentile(x, 84) - np.percentile(x, 16))
+    pl = []
+    for i in rel.index:
+        teff, s, m, _ = MC.planet_draws(rk.loc[i], N_DRAWS, np.random.default_rng(1000 + i))
+        pl.append({"teff": np.median(teff), "M": np.median(m), "sT": half(teff), "slnM": half(np.log(m)),
+                   "slnS": half(np.log(s))})
+    pl = pd.DataFrame(pl)
+    T, M = pl.teff.to_numpy(), pl.M.to_numpy()
+    rows = []
+    for k in B.ONE_D:
+        ln = lambda t, mm: np.log(B.inner_edge(k, t, mm, 4.5))
+        dT = np.abs(ln(T + 50, M) - ln(T - 50, M))                     # per 100 K
+        dM = np.abs(ln(T, M * 1.1) - ln(T, M / 1.1)) / (2 * np.log(1.1))
+        rows.append({"edge": k, "dlnS_per_100K": float(np.nanmedian(dT)), "dlnS_dlnM": float(np.nanmedian(dM)),
+                     "shift_from_sigma_Teff": float(np.nanmedian(dT * pl.sT / 100)),
+                     "shift_from_sigma_lnM": float(np.nanmedian(dM * pl.slnM)),
+                     "median_sigma_Teff_K": float(pl.sT.median()), "median_sigma_lnM": float(pl.slnM.median()),
+                     "median_sigma_lnS": float(pl.slnS.median())})
+    pd.DataFrame(rows).to_csv(path, index=False, float_format="%.5f")
+
+
+RELEVANCE_THRESHOLDS = (0.01, 0.05, 0.10)
+
+
+def budget_definitions(res, path):
+    """How the headline numbers depend on two definitions: the probability
+    above which a planet counts as relevant, and the variance split itself.
+    For the second, a planet's verdict flips when its HZ probability is above
+    0.5 under at least one edge of a set and below it under another."""
+    rows = []
+    for thr in RELEVANCE_THRESHOLDS:
+        rel = res[(res[[f"P_{k}" for k in B.INNER]] > thr).any(axis=1)]
+        row = {"threshold": thr, "n_relevant": len(rel)}
+        for name, keys in SETS.items():
+            P = rel[[f"P_{k}" for k in keys]]
+            row[f"share_model_{name}"] = float(rel[f"Vmodel_{name}"].sum() / rel[f"Var_{name}"].sum())
+            row[f"n_model_limited_{name}"] = int((rel[f"class_{name}"] == "model-limited").sum())
+            row[f"n_flip_{name}"] = int(((P > 0.5).any(axis=1) & (P < 0.5).any(axis=1)).sum())
+            row[f"flip_planets_{name}"] = "; ".join(rel.loc[(P > 0.5).any(axis=1) & (P < 0.5).any(axis=1), "pl_name"])
+        rows.append(row)
+    pd.DataFrame(rows).to_csv(path, index=False, float_format="%.4f")
+
+
 TRANSFER_EXPONENTS = (0.5, 2.0, 3.0)   # spans the 1.4-2.8x difference in gravity response between K14 and ExoColumn
 
 
@@ -669,6 +779,9 @@ def main(main_csv, cross_csv, july_csv, outdir):
                           f"{outdir}/atmosphere_factors.csv")
         atmosphere_transfer_test(rk, out[""], f"{outdir}/atmosphere_transfer_test.csv")
     budget_robustness(rk, out[""], f"{outdir}/budget_robustness.csv")
+    precision_forecast(rk, out[""], f"{outdir}/precision_forecast.csv", f"{outdir}/precision_forecast_planets.csv")
+    budget_definitions(out[""], f"{outdir}/budget_definitions.csv")
+    edge_sensitivity(rk, out[""], f"{outdir}/edge_sensitivity.csv")
     hwo_targets(f"{outdir}/hwo_hpic_stars.csv", f"{outdir}/hwo_summary.csv")
     hwo_detectability(f"{outdir}/hwo_detectability.csv", f"{outdir}/hwo_detectability_stars.csv")
     pms_history(out[""], f"{outdir}/pms_runaway_time.csv")

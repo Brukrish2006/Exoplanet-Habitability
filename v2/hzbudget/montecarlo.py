@@ -75,7 +75,8 @@ def flux_route(row, flux_pref="archive"):
     return None, None, None
 
 
-def planet_draws(row, n, rng, flux_pref="archive", fallback_scale=1.0, fix_mass=False, floors=None):
+def planet_draws(row, n, rng, flux_pref="archive", fallback_scale=1.0, fix_mass=False, floors=None,
+                 precision_scale=None):
     """Draw Teff, orbit-averaged insolation S, planet mass and system age.
 
     flux_pref='archive' uses the archive's pl_insol when present and otherwise
@@ -89,7 +90,11 @@ def planet_draws(row, n, rng, flux_pref="archive", fallback_scale=1.0, fix_mass=
     holds the planet mass at the median of its draws, and floors =
     (teff_frac, s_lnfrac) adds lognormal scatter of these sizes to Teff and S
     (systematic floors, added in quadrature). Their random draws come after
-    all others, so the other draws do not change."""
+    all others, so the other draws do not change. precision_scale = f shrinks
+    every planet's scatter in Teff, ln S and ln M about its median by f, as if
+    all measurements were f times as uncertain (forecasts of better data); a
+    tuple (f_Teff, f_S, f_M) shrinks each by its own factor. It uses no random
+    draws."""
     g = row.get
     k = fallback_scale
     route, l_src, a_src = flux_route(row, flux_pref)
@@ -137,6 +142,18 @@ def planet_draws(row, n, rng, flux_pref="archive", fallback_scale=1.0, fix_mass=
     if floors is not None:
         teff = teff * np.exp(rng.normal(0.0, floors[0], n))
         s = s * np.exp(rng.normal(0.0, floors[1], n))
+    if precision_scale is not None:
+        # one factor for all three quantities, or (f_Teff, f_S, f_M)
+        fT, fS, fM = (precision_scale if np.ndim(precision_scale) else (precision_scale,) * 3)
+        if fT != 1.0:
+            tm = np.median(teff)
+            teff = tm + fT * (teff - tm)
+        if fS != 1.0:
+            ls = np.log(s)
+            s = np.exp(np.median(ls) + fS * (ls - np.median(ls)))
+        if fM != 1.0:
+            lm = np.log(m)
+            m = np.exp(np.median(lm) + fM * (lm - np.median(lm)))
     return teff, s, m, age
 
 
@@ -240,7 +257,7 @@ def rotation_aware_3d(teff, locked):
 
 
 def run_planet(row, n=20000, seed=0, models=None, flux_pref="archive", fallback_scale=1.0, outer="K14",
-               rotation=True, atmosphere=None, fix_mass=False, floors=None):
+               rotation=True, atmosphere=None, fix_mass=False, floors=None, precision_scale=None):
     """P(HZ) for each inner edge. With rotation=True also P for the rotation-aware
     3-D edge ('3D-rot'); its extra random draws come after all others, so the
     other columns do not depend on it. atmosphere, if given, is an
@@ -248,7 +265,7 @@ def run_planet(row, n=20000, seed=0, models=None, flux_pref="archive", fallback_
     atmosphere state (columns of run_atmosphere)."""
     models = models or list(B.INNER)
     rng = np.random.default_rng(seed)
-    teff, s, m, age = planet_draws(row, n, rng, flux_pref, fallback_scale, fix_mass, floors)
+    teff, s, m, age = planet_draws(row, n, rng, flux_pref, fallback_scale, fix_mass, floors, precision_scale)
     s_out = OUTER[outer](teff)
     out = {}
     nominal_teff, nominal_s = float(np.median(teff)), float(np.median(s))

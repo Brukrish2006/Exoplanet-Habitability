@@ -298,3 +298,57 @@ def test_text_quotes_revision_numbers(J, tex):
     ]
     missing = [m for m in must if m not in tex]
     assert not missing, f"main.tex does not quote: {missing}"
+
+
+def test_precision_forecast(J, tex):
+    """The forecast at f = 1 is the main run; the text quotes the forecast tables."""
+    pf = load("precision_forecast.csv").set_index("scale")
+    assert np.isclose(pf.loc["1.0", "share_model_oneD"], J["share"]["oneD"], atol=6e-4)
+    assert np.isclose(pf.loc["1.0", "share_model_all"], J["share"]["all"], atol=6e-4)
+    # more precise data never lower the model share
+    num = pf.loc[[k for k in pf.index if k[0].isdigit()]]
+    num = num.assign(f=num.index.astype(float)).sort_values("f", ascending=False)
+    assert (np.diff(num.share_model_oneD) > 0).all() and (np.diff(num.share_model_all) > 0).all()
+    pl = load("precision_forecast_planets.csv")
+    bd = {r["threshold"]: r for r in J["budget_definitions"]}
+    pr, cx, rm = J["priority"], J["forecast_crossing_sigma"], J["forecast_channels_removed_oneD"]
+    fl = pf.loc["floor"]
+    must = [
+        f"known to about {100 * cx['all']:.1f}\\%", f"does so at about {100 * cx['oneD']:.1f}\\%",
+        f"({pf.loc['0.1', 'total_var_oneD']:.2f} against {pf.loc['1.0', 'total_var_oneD']:.2f})",
+        f"the 1-D model share is {100 * pf.loc['0.1', 'share_model_oneD']:.0f}\\%",
+        f"{int(pf.loc['0.1', 'n_model-limited_oneD'])} planets are model-limited under the 1-D edges".replace("5 ", "five "),
+        f"the 1-D model share is {100 * fl.share_model_oneD:.0f}\\% and the share over all eight edges {100 * fl.share_model_all:.0f}\\%",
+        f"and {len(pr['floor_model_limited_all'])} under all eight",
+        f"({rm['S_half']:.2f} of {pf.loc['1.0', 'total_var_oneD']:.2f} under the 1-D edges)",
+        f"hold {100 * pr['top10_share']:.0f}\\% of the variance",
+        f"as would {pr['n_settled_by_halving_oneD'] - len(pr['settled_by_halving_top10'])} other planets",
+        f"$P > 0.01$ ({int(bd[0.01]['n_relevant'])} planets) or $P > 0.10$ ({int(bd[0.1]['n_relevant'])})",
+        "{:.1f}\\% or {:.1f}\\% and the share over all eight edges {:.1f}\\% or {:.1f}\\%".format(
+            100 * bd[0.01]["share_model_oneD"], 100 * bd[0.1]["share_model_oneD"],
+            100 * bd[0.01]["share_model_all"], 100 * bd[0.1]["share_model_all"]),
+        f"and {int(bd[0.05]['n_flip_all'])} do across all eight edges",
+    ]
+    now = set(pl.loc[pl.class_all == "model-limited", "pl_name"])
+    assert now <= set(pr["floor_model_limited_all"])        # "the seven of today plus ..."
+    must.append(f"the {len(now)} of today plus".replace("7 ", "seven "))
+    new_at_floor = [n for n in pr["floor_model_limited_all"] if n not in now]
+    for name in pr["floor_model_limited_oneD"] + new_at_floor + pr["settled_by_halving_top10"]:
+        must.append(name.replace(" ", "~"))
+    for name in bd[0.05]["flip_planets_oneD"].split("; "):
+        must.append(name.replace(" ", "~"))
+    # the channel result: S alone removes about what all three remove; Teff or mass alone almost nothing
+    assert abs(rm["S_half"] - rm["0.5"]) < 0.02 * rm["0.5"]
+    assert abs(rm["Teff_half"]) < 0.002 * pf.loc["1.0", "total_var_oneD"] and abs(rm["M_half"]) < 0.002 * pf.loc["1.0", "total_var_oneD"]
+    # model-limited counts at the floor and the stated list sizes agree with the per-planet table
+    assert len(pr["floor_model_limited_all"]) == int(fl["n_model-limited_all"]) == (pl.class_all_floor == "model-limited").sum()
+    es = {r["edge"]: r for r in J["edge_sensitivity"]}
+    dT = [r["dlnS_per_100K"] for r in es.values()]
+    must += [f"0.002--0.004 in $\\ln S$" if (round(min(dT), 3), round(max(dT), 3)) == (0.002, 0.004) else "edge-per-100K mismatch",
+             f"median $\\Teff$ error of {es['K13-RG']['median_sigma_Teff_K']:.0f}\\,K",
+             f"less than {max(r['shift_from_sigma_Teff'] for r in es.values()) + 0.0005:.3f}",
+             f"median scatter of {es['K13-RG']['median_sigma_lnM']:.2f} in $\\ln M$",
+             f"by {es['HM26-RG']['shift_from_sigma_lnM']:.3f}--{es['K14-RG']['shift_from_sigma_lnM']:.3f}",
+             f"median insolation uncertainty of {es['K13-RG']['median_sigma_lnS']:.2f}"]
+    missing = [m for m in must if m not in tex]
+    assert not missing, f"main.tex does not quote: {missing}"

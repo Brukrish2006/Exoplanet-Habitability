@@ -1,4 +1,4 @@
-"""Draw the six paper figures from the tables written by run_analysis.py.
+"""Draw the seven paper figures from the tables written by run_analysis.py.
 
     python v2/make_figures.py [CATALOG.csv]
 
@@ -307,14 +307,50 @@ def fig6():
     return fig
 
 
+def fig7():
+    """How the model share of the HZ-membership variance grows as the insolation
+    uncertainty of the relevant planets shrinks (tables/precision_forecast.csv)."""
+    pf = pd.read_csv(TAB / "precision_forecast.csv")
+    sc = pf[pd.to_numeric(pf.scale, errors="coerce").notna()].copy()   # uniform scalings only
+    sc["scale"] = sc.scale.astype(float)
+    fl = pf[pf.scale.astype(str) == "floor"].iloc[0]
+    x = 100 * sc.median_sigma_lnS
+    fig, ax = plt.subplots(figsize=(3.5, 3.0))
+    sets = [("all", "All eight edges", "#d55e00", "-", "o"),
+            ("oneD", "Five 1-D edges", "#0072b2", (0, (5, 2)), "s")]
+    for k, lab, c, ls, mk in sets:
+        ax.plot(x, 100 * sc[f"share_model_{k}"], color=c, ls=ls, marker=mk, ms=3.5, lw=1.4, label=lab)
+        ax.plot(100 * fl.median_sigma_lnS, 100 * fl[f"share_model_{k}"], marker="*", ms=9, color=c, mec="white", mew=0.5,
+                ls="none", zorder=5)
+    ax.axhline(50, color="#6b6b6b", lw=0.8, ls=(0, (3, 2)))
+    ax.axvline(4.0, color="#9a9a9a", lw=0.8)
+    ax.text(4.25, 93, "systematic\nfloor", fontsize=7, color="#555555", ha="left", va="top")
+    now = sc[sc.scale == 1.0].iloc[0]
+    ax.annotate("archive\ntoday", (100 * now.median_sigma_lnS, 100 * now.share_model_oneD), xytext=(15.5, 30),
+                fontsize=7, color="#333333", ha="center",
+                arrowprops=dict(arrowstyle="-", lw=0.6, color="#555555", shrinkA=1, shrinkB=3))
+    ax.set_xscale("log")
+    ax.set_xlim(19, 1.3)
+    ax.xaxis.set_major_locator(FixedLocator([16, 8, 4, 2]))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.set_ylim(0, 100)
+    ax.set_xlabel("Median insolation uncertainty (%)")
+    ax.set_ylabel("Model share of the variance (%)")
+    ax.set_title("Better insolations hand the verdict\nto the choice of inner edge")
+    ax.legend(loc="upper left", fontsize=7, handlelength=2.4)
+    return fig
+
+
 def main(catalog=None):
     FIG.mkdir(parents=True, exist_ok=True)
     res, rel = load(catalog)
     figs = {"fig1_boundaries": fig1(rel), "fig2_probabilities": fig2(rel), "fig3_contested_width": fig3(),
-            "fig4_precision": fig4(rel), "fig5_physical_factors": fig5(), "fig6_hwo": fig6()}
+            "fig4_precision": fig4(rel), "fig5_physical_factors": fig5(), "fig6_hwo": fig6(),
+            "fig7_forecast": fig7()}
     for name, f in figs.items():
         f.savefig(FIG / f"{name}.png")
-        f.savefig(FIG / f"{name}.pdf")      # vector copy for the journal; the PNG is for previews and tests
+        f.savefig(FIG / f"{name}.pdf", metadata={"CreationDate": None})   # vector copy for the journal; no date, so reruns are byte-identical
         plt.close(f)
     print("figures written to", FIG)
 
